@@ -190,7 +190,9 @@ header.top{padding-top:calc(14px + env(safe-area-inset-top,0px))}
 <script>
 (function(){
 const KEY='green-uriage';
-const APP_VERSION='1.2';
+const APP_VERSION='1.3';
+const DF='脱毛・フェイシャル';
+const dfOf=a=>a.reduce((s,e)=>s+(catSplit(e)[DF]||0),0);
 const STAFF=[{id:'o',name:'オーナー'},{id:'y',name:'山内さん'}];
 const PAY=[{id:'cash',label:'現金'},{id:'card',label:'カード'},{id:'qr',label:'QR・電子'}];
 const CLOSED_DAYS=[3];
@@ -379,8 +381,8 @@ function rMonth(){
 
 function rYear(){
   const ms=[...Array(12)].map((_,i)=>{const k=year+'-'+pad(i+1),pk=(year-1)+'-'+pad(i+1);const a=S.entries.filter(e=>e.date.startsWith(k));
-    return {i,k,a,t:sum(a),o:sum(a.filter(e=>e.staff==='o')),y:sum(a.filter(e=>e.staff==='y')),g:a.reduce((s,e)=>s+(+e.goods||0),0),p:sum(S.entries.filter(e=>e.date.startsWith(pk)))}});
-  const T=ms.reduce((s,m)=>s+m.t,0),P=ms.reduce((s,m)=>s+m.p,0),O=ms.reduce((s,m)=>s+m.o,0),Y=ms.reduce((s,m)=>s+m.y,0),G=ms.reduce((s,m)=>s+m.g,0),N=ms.reduce((s,m)=>s+m.a.length,0);
+    return {i,k,a,t:sum(a),o:sum(a.filter(e=>e.staff==='o')),y:sum(a.filter(e=>e.staff==='y')),g:a.reduce((s,e)=>s+(+e.goods||0),0),f:dfOf(a),p:sum(S.entries.filter(e=>e.date.startsWith(pk)))}});
+  const T=ms.reduce((s,m)=>s+m.t,0),P=ms.reduce((s,m)=>s+m.p,0),O=ms.reduce((s,m)=>s+m.o,0),Y=ms.reduce((s,m)=>s+m.y,0),G=ms.reduce((s,m)=>s+m.g,0),Fd=ms.reduce((s,m)=>s+m.f,0),N=ms.reduce((s,m)=>s+m.a.length,0);
   const max=Math.max(1,...ms.map(m=>Math.max(m.t,m.p)));
   const curY=+TODAY.slice(0,4),curM=+TODAY.slice(5,7);
   const Pto=year===curY?sum(S.entries.filter(e=>e.date.startsWith((year-1)+'-')&&e.date.slice(5)<=TODAY.slice(5))):P;
@@ -402,9 +404,9 @@ function rYear(){
       <div class="legend"><span><i style="background:var(--accent)"></i>${year}年</span><span><i style="border:1.5px dashed var(--muted);border-bottom:0"></i>${year-1}年</span></div>
     </div>
     <h2>年間売上表</h2>
-    <div class="tblwrap"><table><thead><tr><th>月</th><th>件</th><th>合計</th><th>去年</th><th>オーナー</th><th>山内さん</th><th>物販</th></tr></thead><tbody>
-      ${ms.map(m=>`<tr class="${m.a.length?'click':''}" ${m.a.length?`data-act="goMonth" data-m="${m.k}"`:''}><td>${m.i+1}月</td><td>${m.a.length||''}</td><td><b>${m.a.length?yen(m.t):'—'}</b></td><td class="muted">${m.p?yen(m.p):''}</td><td class="o">${m.a.length?yen(m.o):''}</td><td class="y">${m.a.length?yen(m.y):''}</td><td>${m.g?yen(m.g):''}</td></tr>`).join('')}
-      <tr class="total"><td>合計</td><td>${N}</td><td>${yen(T)}</td><td>${yen(P)}</td><td class="o">${yen(O)}</td><td class="y">${yen(Y)}</td><td>${yen(G)}</td></tr></tbody></table></div>
+    <div class="tblwrap"><table><thead><tr><th>月</th><th>件</th><th>合計</th><th>去年</th><th>オーナー</th><th>山内さん</th><th>脱毛・フェイシャル</th><th>物販</th></tr></thead><tbody>
+      ${ms.map(m=>`<tr class="${m.a.length?'click':''}" ${m.a.length?`data-act="goMonth" data-m="${m.k}"`:''}><td>${m.i+1}月</td><td>${m.a.length||''}</td><td><b>${m.a.length?yen(m.t):'—'}</b></td><td class="muted">${m.p?yen(m.p):''}</td><td class="o">${m.a.length?yen(m.o):''}</td><td class="y">${m.a.length?yen(m.y):''}</td><td>${m.f?yen(m.f):''}</td><td>${m.g?yen(m.g):''}</td></tr>`).join('')}
+      <tr class="total"><td>合計</td><td>${N}</td><td>${yen(T)}</td><td>${yen(P)}</td><td class="o">${yen(O)}</td><td class="y">${yen(Y)}</td><td>${yen(Fd)}</td><td>${yen(G)}</td></tr></tbody></table></div>
     <h2>お客さん（${year}年）</h2>
     ${custCard(ms.flatMap(m=>m.a),P?S.entries.filter(e=>e.date.startsWith((year-1)+'-')):null,(year-1)+'年の客単価')}
     <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>月</th><th>来店</th><th>新規</th><th>リピート</th><th>客単価</th></tr></thead><tbody>
@@ -546,9 +548,9 @@ const kindLabel=e=>isNew(e)?'新規':isRep(e)?'リピート':'';
 const recSheet=(name,es)=>({name,w:[11,7,9,9,34,14,9,9,10,9,20],yen:[6,7,8],rows:[['日付','時刻','担当','新規/リピート','メニュー','お名前','施術','物販','合計','支払い','メモ'],
   ...es.slice().sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).map(e=>[e.date,e.time||'',staffName(e.staff),kindLabel(e),menuNames(e),e.name||'',+e.price||0,+e.goods||0,total(e),payLabel(e.method),e.memo||'']),
   ['合計','','','','','',es.reduce((s,e)=>s+(+e.price||0),0),es.reduce((s,e)=>s+(+e.goods||0),0),sum(es),'','']]});
-const sumRow=(label,a)=>[label,a.length,a.filter(isNew).length,a.filter(isRep).length,sum(a.filter(e=>e.staff==='o')),sum(a.filter(e=>e.staff==='y')),a.reduce((s,e)=>s+(+e.goods||0),0),sum(a),Math.round(unitP(a)),...PAY.map(p=>sum(a.filter(e=>e.method===p.id)))];
-const sumHead=first=>[first,'来店','新規','リピート','オーナー','山内さん','物販','合計','客単価',...PAY.map(p=>p.label)];
-const sumYen=[4,5,6,7,8,9,10,11];
+const sumRow=(label,a)=>[label,a.length,a.filter(isNew).length,a.filter(isRep).length,sum(a.filter(e=>e.staff==='o')),sum(a.filter(e=>e.staff==='y')),Math.round(dfOf(a)),a.reduce((s,e)=>s+(+e.goods||0),0),sum(a),Math.round(unitP(a)),...PAY.map(p=>sum(a.filter(e=>e.method===p.id)))];
+const sumHead=first=>[first,'来店','新規','リピート','オーナー','山内さん',DF,'物販','合計','客単価',...PAY.map(p=>p.label)];
+const sumYen=[4,5,6,7,8,9,10,11,12];
 const catSheet=(name,es)=>{const cs={};es.forEach(e=>{const sp=catSplit(e);Object.keys(sp).forEach(c=>{cs[c]=(cs[c]||0)+sp[c]})});
   return {name,w:[18,12],yen:[1],rows:[['メニューの種類','売上'],...Object.entries(cs).sort((a,b)=>b[1]-a[1]).map(([c,v])=>[c,Math.round(v)])]}};
 const custSheet=(name,es)=>{const n=es.filter(isNew),r=es.filter(isRep),u=es.length-n.length-r.length;
@@ -568,14 +570,14 @@ async function offerFile(filename,data,fallbackText,okMsg){
 const tsv=sh=>sh.rows.map(r=>r.join('\t')).join('\n');
 function exportMonth(){
   const es=S.entries.filter(e=>e.date.startsWith(month)),[yy,mm]=month.split('-').map(Number),days=new Date(yy,mm,0).getDate();
-  const daily={name:'日ごと',w:[12,7,7,9,11,11,10,12,10,11,11,11],yen:sumYen,rows:[sumHead('日')]};
+  const daily={name:'日ごと',w:[12,7,7,9,11,11,16,10,12,10,11,11,11],yen:sumYen,rows:[sumHead('日')]};
   for(let d=1;d<=days;d++){const ds=month+'-'+pad(d),a=es.filter(e=>e.date===ds);if(a.length)daily.rows.push(sumRow(d+'日('+WD[parseYmd(ds).getDay()]+')',a))}
   daily.rows.push(sumRow('合計',es));
   const rec=recSheet('記録',es);
   offerFile('グリーン売上帳_'+yy+'年'+mm+'月.xlsx',XL.book([daily,rec,custSheet('お客さん',es),catSheet('メニュー別',es)]),tsv(rec),'Excelファイルを書き出しました');
 }
 function monthsSheet(name,es,ys){
-  const sh={name,w:[12,7,7,9,11,11,10,12,10,11,11,11],yen:sumYen,rows:[sumHead('月')]};
+  const sh={name,w:[12,7,7,9,11,11,16,10,12,10,11,11,11],yen:sumYen,rows:[sumHead('月')]};
   ys.forEach(y=>{for(let i=1;i<=12;i++){const k=y+'-'+pad(i),a=es.filter(e=>e.date.startsWith(k));if(a.length)sh.rows.push(sumRow(y+'年'+i+'月',a))}});
   sh.rows.push(sumRow('合計',es));return sh;
 }
@@ -586,7 +588,7 @@ function exportYear(){
 }
 function exportAll(){
   const es=S.entries,ys=[...new Set(es.map(e=>+e.date.slice(0,4)))].sort();
-  const ysh={name:'年ごと',w:[12,7,7,9,11,11,10,12,10,11,11,11],yen:sumYen,rows:[sumHead('年')]};
+  const ysh={name:'年ごと',w:[12,7,7,9,11,11,16,10,12,10,11,11,11],yen:sumYen,rows:[sumHead('年')]};
   ys.forEach(y=>ysh.rows.push(sumRow(y+'年',es.filter(e=>e.date.startsWith(y+'-')))));ysh.rows.push(sumRow('合計',es));
   const rec=recSheet('全部の記録',es);
   offerFile('グリーン売上帳_全記録_'+TODAY+'.xlsx',XL.book([rec,monthsSheet('月ごと',es,ys),ysh,custSheet('お客さん',es),catSheet('メニュー別',es)]),tsv(rec),'Excelファイルを書き出しました');
